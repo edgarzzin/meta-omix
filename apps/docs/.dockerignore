@@ -1,0 +1,15 @@
+# Per-app dockerignore for apps/docs/ (Docusaurus).
+
+node_modules
+.docusaurus
+build
+.cache-loader
+
+.idea
+.vscode
+.cursor
+.git
+.gitignore
+
+.env
+.env.local

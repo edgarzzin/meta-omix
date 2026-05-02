@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    color: var(--fg-default);
+    background-color: var(--bg-canvas);
+    accent-color: var(--accent-default);
+    font-feature-settings: "cv11" 1, "ss01" 1, "ss03" 1;
+    letter-spacing: var(--tracking-snug);
+    color-scheme: light dark;
+  }
+
+  h1, h2, h3, h4 {
+    letter-spacing: var(--tracking-tight);
+    font-weight: 600;
+  }
+  h1 { font-size: var(--text-3xl); line-height: var(--leading-tight); }
+  h2 { font-size: var(--text-2xl); line-height: var(--leading-tight); }
+  h3 { font-size: var(--text-xl); line-height: var(--leading-snug); }
+  h4 { font-size: var(--text-md); line-height: var(--leading-snug); }
+
+  /* All numeric values render with tabular figures by default in dense
+     contexts. Tables, badges and buttons that use `font-mono` inherit it
+     automatically. */
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--fg-default);
+    background-color: var(--bg-canvas);
+  }
+
+  ::selection {
+    background-color: var(--accent-soft-bg);
+    color: var(--accent-soft-fg);
+  }
+
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-ring);
+    border-radius: var(--radius-sm);
+  }
+  /* Inputs/textareas/cmdk render their own focus signal (border switching
+     to --border-focus on the parent container). The global ring would
+     double up and bleed visibly above and below the field. */
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [cmdk-input]:focus-visible {
+    box-shadow: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-default);
+    border-radius: var(--radius-full);
+    border: 2px solid var(--bg-canvas);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--border-strong);
+  }
+
+  code, kbd, pre, samp {
+    font-family: var(--font-mono);
+    font-feature-settings: "tnum" 1, "ss01" 1;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer components {
+  .reading {
+    max-width: var(--reading-max);
+    margin-inline: auto;
+    font-family: var(--font-serif);
+    font-size: var(--text-md);
+    line-height: var(--leading-relaxed);
+  }
+
+  .reading h1 { font-size: var(--text-3xl); margin-block: var(--space-8) var(--space-4); }
+  .reading h2 { font-size: var(--text-2xl); margin-block: var(--space-6) var(--space-3); }
+  .reading h3 { font-size: var(--text-xl); margin-block: var(--space-5) var(--space-3); }
+  .reading p { margin-block: var(--space-3); }
+  .reading ul, .reading ol { padding-left: var(--space-6); margin-block: var(--space-3); }
+  .reading li { margin-block: var(--space-1); }
+  .reading code { background: var(--bg-subtle); padding: 0 4px; border-radius: var(--radius-xs); }
+  .reading blockquote {
+    border-left: 3px solid var(--border-default);
+    padding-left: var(--space-4);
+    color: var(--fg-muted);
+    margin-block: var(--space-4);
+  }
+}
+
+@layer utilities {
+  /* Eyebrow / overline label used in section headers */
+  .overline {
+    font-size: var(--text-2xs);
+    font-weight: 600;
+    letter-spacing: var(--tracking-caps);
+    text-transform: uppercase;
+    color: var(--fg-tertiary);
+  }
+  /* For numeric values that must align in columns */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+  /* Subtle scientific divider — 1px line of border-subtle */
+  .hairline {
+    border-color: var(--border-subtle);
+  }
+  /* Code-like inline annotation */
+  .accession {
+    font-family: var(--font-mono);
+    font-feature-settings: "tnum" 1;
+    font-size: 0.95em;
+    letter-spacing: 0;
+    color: var(--fg-secondary);
+  }
+  /* Card shell — used by KpiCard, MetricCard, etc. */
+  .card-shell {
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-default);
+    transition: border-color var(--motion-fast) var(--ease-standard);
+  }
+  .card-shell:hover {
+    border-color: var(--border-default);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-shell { transition: none; }
+  }
+
+  .skeleton {
+    position: relative;
+    overflow: hidden;
+    background-color: var(--bg-subtle);
+    border-radius: var(--radius-sm);
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background-image: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgb(255 255 255 / 0.06) 50%,
+      transparent 100%
+    );
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  @keyframes shimmer {
+    100% {
+      transform: translateX(100%);
+    }
+  }
+}
+
+@layer components {
+  .route-transition {
+    animation: route-fade-in 220ms cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+    will-change: opacity, transform;
+  }
+
+  @keyframes route-fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-transition {
+      animation: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root {
+    --bg-canvas: #ffffff;
+    --bg-default: #ffffff;
+    --fg-default: #000000;
+  }
+  nav, aside, footer, .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,173 @@
+name: Security
+
+on:
+  schedule:
+    # Mondays 06:00 UTC — full sweep even when no PR landed that week.
+    - cron: "0 6 * * 1"
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Secret scanning
+  # ---------------------------------------------------------------------------
+  gitleaks:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITLEAKS_CONFIG: .gitleaks.toml
+
+  # ---------------------------------------------------------------------------
+  # Static analysis — CodeQL (Python + JavaScript)
+  # ---------------------------------------------------------------------------
+  codeql-python:
+    name: codeql-python
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: python
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:python"
+
+  codeql-javascript:
+    name: codeql-javascript
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  # ---------------------------------------------------------------------------
+  # Filesystem vulnerability scan (lockfiles + Dockerfiles)
+  # ---------------------------------------------------------------------------
+  trivy-fs:
+    name: trivy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: sarif
+          output: trivy-fs.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: trivy-fs.sarif
+
+  # ---------------------------------------------------------------------------
+  # Dependency-level vulnerability scan (OSV database)
+  # ---------------------------------------------------------------------------
+  osv-scanner:
+    name: osv-scanner
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.1.0
+        with:
+          scan-args: |-
+            --recursive
+            --skip-git
+            ./
+
+  # ---------------------------------------------------------------------------
+  # Python-targeted SAST (defense-in-depth alongside CodeQL)
+  # ---------------------------------------------------------------------------
+  bandit:
+    name: bandit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install bandit
+      - run: bandit -q -r apps/api/app -lll
+
+  # ---------------------------------------------------------------------------
+  # Multi-language SAST
+  # ---------------------------------------------------------------------------
+  semgrep:
+    name: semgrep
+    runs-on: ubuntu-latest
+    container:
+      image: returntocorp/semgrep:latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: semgrep ci --config=auto --error --severity=ERROR --severity=WARNING
+
+  # ---------------------------------------------------------------------------
+  # Developer Certificate of Origin — every commit must be signed off.
+  # ---------------------------------------------------------------------------
+  dco:
+    name: dco
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: tim-actions/get-pr-commits@v1.3.1
+        id: pr_commits
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: tim-actions/dco@v1.1.0
+        with:
+          commits: ${{ steps.pr_commits.outputs.commits }}
+
+  # ---------------------------------------------------------------------------
+  # Block PRs that introduce GPL-incompatible licenses or known CVEs in deps.
+  # ---------------------------------------------------------------------------
+  dependency-review:
+    name: dependency-review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high
+          # GPL-2.0 / GPL-3.0 / AGPL-3.0 are incompatible with this project's
+          # Apache-2.0 license for direct linking. Server-side dependencies
+          # consumed as separate processes are out of scope here.
+          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+          comment-summary-in-pr: on-failure

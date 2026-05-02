@@ -1,0 +1,36 @@
+# Per-app dockerignore for apps/api/.
+# This narrows the context further than the repo-level one.
+
+# Python build/test cache
+__pycache__
+*.py[cod]
+*$py.class
+.venv
+venv
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.hypothesis
+.coverage
+.coverage.*
+htmlcov
+*.egg-info
+
+# Tooling
+.idea
+.vscode
+.cursor
+.git
+.gitignore
+
+# Tests live in the image only when explicitly running pytest in CI; for the
+# runtime build we strip them.
+tests/__pycache__
+tests/.pytest_cache
+
+# Local env
+.env
+.env.local
+
+# Documentation that is not loaded at runtime
+README.md

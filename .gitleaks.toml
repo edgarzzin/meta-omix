@@ -1,0 +1,15 @@
+title = "metaomix gitleaks config"
+
+[allowlist]
+description = "Allowlist for known false positives"
+paths = [
+  '''(.*?)(\.env\.example|\.env\.template)''',
+  '''(.*?)\.lock$''',
+  '''pnpm-lock\.yaml$''',
+  '''uv\.lock$''',
+  '''(.*?)/messages/.*\.json$''',
+]
+regexes = [
+  '''metaomix-local''',
+  '''change-me-in-production''',
+]

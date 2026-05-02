@@ -1,0 +1,9 @@
+channels:
+  - bioconda
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pandas
+  - pip
+  - pip:
+      - pydeseq2==0.4.12

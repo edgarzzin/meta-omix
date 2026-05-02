@@ -1,0 +1,45 @@
+# Microbiome pipeline (BIO-PIPE-012)
+# DADA2 → scikit-bio diversity (alpha + beta).
+#
+# Run locally:
+#   cd pipelines/snakemake/microbiome
+#   snakemake --use-conda --cores 4 --configfile config.yaml
+
+from pathlib import Path
+
+configfile: "config.yaml"
+
+RESULTS = Path(config.get("output_dir", "results"))
+
+
+rule all:
+    input:
+        RESULTS / "diversity" / "alpha.tsv",
+        RESULTS / "diversity" / "beta_unifrac.tsv",
+
+
+rule dada2:
+    input:
+        feature_table=config["feature_table"],
+        taxonomy=config["taxonomy"],
+    output:
+        otu=RESULTS / "dada2" / "otu_table.tsv",
+    conda:
+        "envs/dada2.yaml"
+    shell:
+        # The DADA2 step is a thin wrapper: we accept a pre-computed feature
+        # table to keep the demo cheap. Replace with a true `dada2 R` call
+        # when running on raw reads.
+        "mkdir -p {RESULTS}/dada2 && cp {input.feature_table} {output.otu}"
+
+
+rule diversity:
+    input:
+        otu=rules.dada2.output.otu,
+    output:
+        alpha=RESULTS / "diversity" / "alpha.tsv",
+        beta=RESULTS / "diversity" / "beta_unifrac.tsv",
+    conda:
+        "envs/diversity.yaml"
+    script:
+        "scripts/diversity.py"

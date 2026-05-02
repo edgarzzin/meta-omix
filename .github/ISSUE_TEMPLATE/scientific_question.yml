@@ -1,0 +1,56 @@
+name: 🧬 Scientific question / methodology
+description: Question or proposal about a scoring weight, ground-truth label, ontology mapping, or pipeline correctness.
+title: "[science]: "
+labels: ["scientific", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for questions about the **methodology**: scoring weights, calibration, ground-truth labels, ontology mappings, pipeline rule choices, statistical correctness. For software bugs, use the bug report template; for scope changes, the feature request.
+
+  - type: textarea
+    id: research-use-case
+    attributes:
+      label: Research use case
+      description: What were you trying to discover or compute when you noticed this?
+      placeholder: I was looking for under-cited single-cell RNA-seq datasets in glioblastoma and Meta Omix returned ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: scientific-decision
+    attributes:
+      label: Which scientific decision is in question?
+      description: Be specific — name the score component, the ground-truth row, the ADR, or the pipeline rule.
+      placeholder: |
+        - The weight of `metadata_completeness` in `apps/api/app/services/scoring/weights.py`
+        - Row 23 of `data/ground_truth.csv`
+        - The `salmon_quant` rule in `pipelines/snakemake/rnaseq/Snakefile`
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence / references
+      description: Papers, alternative computations, benchmark results, anything that backs the question.
+    validations:
+      required: false
+
+  - type: textarea
+    id: proposed-change
+    attributes:
+      label: Proposed change (if any)
+      description: If you already have a hypothesis for what should change, describe it. Otherwise leave blank.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have read `docs/scoring.md` and the relevant ADR(s) in `docs/adr/`.
+          required: true
+        - label: I understand that scoring weight changes require an ADR + recalibration before merge.
+          required: true

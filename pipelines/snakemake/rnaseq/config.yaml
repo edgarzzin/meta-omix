@@ -1,0 +1,21 @@
+# Sample config — replace with your own sample sheet.
+output_dir: "results"
+star_index: "/data/genomes/grch38/star"
+transcriptome: "/data/genomes/grch38/salmon_index"
+gtf: "/data/genomes/grch38/gencode.v44.annotation.gtf"
+coldata: "samplesheet.csv"
+contrast:
+  - "condition"
+  - "case"
+  - "control"
+minio_endpoint: "http://minio:9000"
+minio_bucket: "metaomix"
+minio_prefix: "pipelines/rnaseq"
+
+samples:
+  sample1:
+    r1: "data/sample1_R1.fastq.gz"
+    r2: "data/sample1_R2.fastq.gz"
+  sample2:
+    r1: "data/sample2_R1.fastq.gz"
+    r2: "data/sample2_R2.fastq.gz"

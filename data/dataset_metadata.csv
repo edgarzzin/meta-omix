@@ -1,0 +1,54 @@
+# PROVISIONAL — sample dataset metadata fixture for calibration runs.
+# Real production calibration must use metadata pulled from the live database after ingestion.
+dataset_id,sample_count,citations_count,papers_derived_count,disease,disease_category,data_type,year,summary_length,organism,tissue,platform,control_group
+GEO:GSE183947,200,4,0,Alzheimer disease,neurodegeneration,RNA-seq,2022,800,Homo sapiens,prefrontal cortex,Illumina,1
+GEO:GSE161529,150,9,2,breast cancer,oncology,scRNA-seq,2021,900,Homo sapiens,breast tumor,10x,1
+GEO:GSE145926,250,12,3,COVID-19,infectious,scRNA-seq,2020,750,Homo sapiens,bronchoalveolar lavage,10x,1
+GEO:GSE150728,80,18,4,COVID-19,infectious,scRNA-seq,2020,650,Homo sapiens,PBMC,10x,1
+GEO:GSE164381,120,6,1,inflammatory bowel disease,autoimmune,scRNA-seq,2022,700,Homo sapiens,intestine,10x,1
+GEO:GSE168522,60,5,1,lupus,autoimmune,scRNA-seq,2022,720,Homo sapiens,kidney,10x,1
+GEO:GSE149050,300,7,2,lupus,autoimmune,RNA-seq,2021,800,Homo sapiens,blood,Illumina,1
+GEO:GSE174188,400,15,3,cancer,oncology,scRNA-seq,2022,950,Homo sapiens,tumor,10x,1
+GEO:GSE197023,140,3,0,COVID-19,infectious,scRNA-seq,2023,720,Homo sapiens,lung,10x,1
+GEO:GSE131907,250,80,15,lung cancer,oncology,scRNA-seq,2020,900,Homo sapiens,lung,10x,1
+GEO:GSE161763,90,11,3,diabetes,metabolic,RNA-seq,2021,640,Homo sapiens,pancreas,Illumina,1
+GEO:GSE154763,160,18,4,liver cancer,oncology,scRNA-seq,2020,720,Homo sapiens,liver,10x,1
+GEO:GSE144469,110,12,3,inflammatory bowel disease,autoimmune,RNA-seq,2020,640,Homo sapiens,colon,Illumina,1
+GEO:GSE155972,120,9,2,schizophrenia,psychiatry,RNA-seq,2021,580,Homo sapiens,prefrontal cortex,Illumina,1
+GEO:GSE186017,40,3,0,depression,psychiatry,RNA-seq,2022,560,Homo sapiens,hippocampus,Illumina,1
+GEO:GSE181382,30,7,2,ALS,neurodegeneration,scRNA-seq,2022,640,Homo sapiens,spinal cord,10x,1
+GEO:GSE158467,180,14,4,tuberculosis,infectious,RNA-seq,2021,720,Homo sapiens,blood,Illumina,1
+GEO:GSE173351,50,5,1,multiple sclerosis,autoimmune,proteomics,2022,560,Homo sapiens,CSF,Mass-spec,0
+GEO:GSE149957,80,10,2,chronic kidney disease,metabolic,microbiome,2020,520,Homo sapiens,gut,Illumina,1
+GEO:GSE131768,50,6,1,atopic dermatitis,autoimmune,RNA-seq,2020,560,Homo sapiens,skin,Illumina,1
+GEO:GSE148829,12,210,30,heart development,other,microarray,2010,260,Mus musculus,heart,Affymetrix,0
+GEO:GSE140604,6,30,5,respiration,other,RNA-seq,2019,200,Saccharomyces cerevisiae,whole-cell,Illumina,0
+GEO:GSE139691,40,90,10,glioblastoma,oncology,microarray,2010,280,Homo sapiens,brain,Affymetrix,1
+GEO:GSE132257,4,4,0,pilot study,other,RNA-seq,2018,220,Homo sapiens,blood,Illumina,0
+GEO:GSE168378,8,70,8,eye phenotype,other,microarray,2014,260,Drosophila melanogaster,eye,Affymetrix,0
+GEO:GSE152024,6,40,5,bacterial growth,other,microarray,2012,200,Escherichia coli,whole-cell,Affymetrix,0
+GEO:GSE144890,10,55,7,fish tumor,other,microarray,2010,210,Danio rerio,fin,Affymetrix,0
+GEO:GSE111032,16,30,6,plant heat,other,microarray,2011,180,Arabidopsis thaliana,leaf,Affymetrix,0
+GEO:GSE143456,8,18,3,plant fruit,other,microarray,2012,160,Solanum lycopersicum,fruit,Affymetrix,0
+GEO:GSE108004,6,12,2,plant drought,other,microarray,2014,180,Glycine max,root,Affymetrix,0
+SRA:SRP337272,300,15,3,COVID-19,infectious,RNA-seq,2021,640,Homo sapiens,nasopharynx,Illumina,1
+SRA:SRP315331,200,10,2,COVID-19,infectious,RNA-seq,2021,620,Homo sapiens,blood,Illumina,1
+SRA:SRP270589,500,18,4,interstitial lung disease,other,scRNA-seq,2021,720,Homo sapiens,lung,10x,1
+SRA:SRP294977,180,14,3,pancreatic cancer,oncology,scRNA-seq,2021,700,Homo sapiens,pancreas,10x,1
+SRA:SRP301773,90,10,2,tuberculosis,infectious,RNA-seq,2021,580,Homo sapiens,nasopharynx,Illumina,1
+SRA:SRP332143,140,7,1,COPD,other,RNA-seq,2022,560,Homo sapiens,bronchus,Illumina,1
+SRA:SRP201337,100,12,3,asthma,other,RNA-seq,2020,560,Homo sapiens,sputum,Illumina,1
+SRA:SRP145454,40,8,2,aging,aging,RNA-seq,2018,520,Mus musculus,muscle,Illumina,1
+SRA:SRP093080,12,60,8,gut microbiome,microbiome,microbiome,2017,220,Drosophila melanogaster,gut,Illumina,0
+SRA:SRP076156,18,40,6,plant root microbiome,microbiome,microbiome,2016,200,Arabidopsis thaliana,root,Illumina,0
+Zenodo:5806542,260,6,1,COVID-19,infectious,RNA-seq,2022,720,Homo sapiens,blood,Illumina,1
+Zenodo:6376174,180,4,1,Long COVID,infectious,RNA-seq,2023,680,Homo sapiens,blood,Illumina,1
+Zenodo:7327395,300,8,2,aging,aging,RNA-seq,2023,760,Homo sapiens,multi-tissue,Illumina,1
+Zenodo:5550022,40,5,1,heart failure,cardiovascular,imaging,2022,520,Homo sapiens,heart,MRI,0
+Zenodo:4699137,80,9,2,diabetes,metabolic,RNA-seq,2020,560,Homo sapiens,blood,Illumina,1
+Zenodo:6324107,60,6,1,microbiome time-series,microbiome,microbiome,2022,520,Homo sapiens,gut,Illumina,1
+Zenodo:6020076,20,40,5,not biological,other,other,2022,150,unknown,unknown,unknown,0
+Zenodo:5710999,30,30,5,plant phenotype,other,imaging,2021,200,Triticum aestivum,leaf,microscopy,0
+Zenodo:4974294,50,30,4,cattle genetics,other,clinical,2018,200,Bos taurus,blood,SNP,0
+Zenodo:3994933,30,40,5,plant taxonomy,other,clinical,2017,180,multiple,leaf,morphology,0
+Zenodo:3935024,40,25,3,soil microbiome,microbiome,microbiome,2017,200,environmental,soil,Illumina,0

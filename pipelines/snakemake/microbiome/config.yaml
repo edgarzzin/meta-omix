@@ -1,0 +1,3 @@
+output_dir: "results"
+feature_table: "data/feature-table.tsv"   # OTU/ASV table (samples × features)
+taxonomy: "data/taxonomy.tsv"

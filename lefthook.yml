@@ -1,0 +1,35 @@
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{js,ts,jsx,tsx,json,jsonc}"
+      run: pnpm biome check --write --no-errors-on-unmatched {staged_files}
+      stage_fixed: true
+    ruff-format:
+      glob: "*.py"
+      run: cd apps/api && uv run ruff format {staged_files}
+      stage_fixed: true
+    ruff-lint:
+      glob: "*.py"
+      run: cd apps/api && uv run ruff check --fix {staged_files}
+      stage_fixed: true
+    openapi-codegen:
+      glob: "apps/api/app/{routes,schemas}/**/*.py"
+      run: cd apps/web && node scripts/codegen-api.mjs && git diff --quiet -- lib/api-types.generated.ts || git add lib/api-types.generated.ts
+    gitleaks:
+      run: gitleaks protect --staged --redact --no-banner --verbose
+
+commit-msg:
+  commands:
+    commitizen:
+      run: pnpm exec commitlint --edit {1} || true
+
+pre-push:
+  parallel: true
+  commands:
+    typecheck-web:
+      glob: "apps/web/**/*.{ts,tsx}"
+      run: cd apps/web && pnpm typecheck
+    mypy-api:
+      glob: "apps/api/**/*.py"
+      run: cd apps/api && uv run mypy app

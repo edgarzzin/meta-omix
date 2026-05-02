@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Meta Omix logo">
+  <title>Meta Omix</title>
+  <defs>
+    <linearGradient id="mo-stroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a6fd6" />
+      <stop offset="100%" stop-color="#2854b3" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer ring -->
+  <circle cx="128" cy="128" r="118" fill="none" stroke="url(#mo-stroke)" stroke-width="6" />
+
+  <!-- Inner orbit -->
+  <circle cx="128" cy="128" r="86" fill="none" stroke="url(#mo-stroke)" stroke-width="2" stroke-dasharray="3 6" opacity="0.45" />
+
+  <!-- M -->
+  <path d="M52 184 V72 L96 144 L140 72 V184" fill="none" stroke="url(#mo-stroke)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- O -->
+  <circle cx="186" cy="128" r="34" fill="none" stroke="url(#mo-stroke)" stroke-width="14" />
+
+  <!-- Datapoint accents -->
+  <circle cx="128" cy="42" r="6" fill="url(#mo-stroke)" />
+  <circle cx="214" cy="128" r="4" fill="url(#mo-stroke)" />
+  <circle cx="42" cy="128" r="4" fill="url(#mo-stroke)" />
+</svg>

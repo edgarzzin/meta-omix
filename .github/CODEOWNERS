@@ -1,0 +1,56 @@
+# =============================================================================
+# Meta Omix — CODEOWNERS
+# =============================================================================
+# Single-maintainer project. Every file requires review by @edgarzzin.
+# Branch protection on `main` enforces this server-side.
+# =============================================================================
+
+* @edgarzzin
+
+# Critical paths get redundant emphasis so a future change to the catch-all
+# rule doesn't accidentally weaken review on these.
+
+# --- Backend ---------------------------------------------------------------
+/apps/api/app/services/scoring/        @edgarzzin
+/apps/api/app/services/ingestion/      @edgarzzin
+/apps/api/app/ai/                      @edgarzzin
+/apps/api/app/settings_store/          @edgarzzin
+/apps/api/app/storage/                 @edgarzzin
+/apps/api/app/db/migrations/versions/  @edgarzzin
+/apps/api/app/middleware/              @edgarzzin
+/apps/api/app/routes/                  @edgarzzin
+/apps/api/app/observability/           @edgarzzin
+
+# --- Frontend --------------------------------------------------------------
+/apps/web/styles/tokens.css            @edgarzzin
+/apps/web/styles/globals.css           @edgarzzin
+/apps/web/components/                  @edgarzzin
+/apps/web/lib/                         @edgarzzin
+/apps/web/hooks/                       @edgarzzin
+/apps/web/stores/                      @edgarzzin
+
+# --- Pipelines + infra -----------------------------------------------------
+/pipelines/                            @edgarzzin
+/infra/                                @edgarzzin
+/docker-compose*.yml                   @edgarzzin
+
+# --- Governance, security, licensing ---------------------------------------
+/LICENSE                               @edgarzzin
+/NOTICE                                @edgarzzin
+/THIRD-PARTY-NOTICES.md                @edgarzzin
+/MAINTAINERS.md                        @edgarzzin
+/SECURITY.md                           @edgarzzin
+/GOVERNANCE.md                         @edgarzzin
+/CODE_OF_CONDUCT.md                    @edgarzzin
+/CONTRIBUTING.md                       @edgarzzin
+
+# --- ADRs and binding specs ------------------------------------------------
+/docs/adr/                             @edgarzzin
+/metaomix-project.md                   @edgarzzin
+/STACK.md                              @edgarzzin
+/BACKLOG.md                            @edgarzzin
+
+# --- CI / GitHub config ----------------------------------------------------
+/.github/                              @edgarzzin
+/.github/workflows/                    @edgarzzin
+/.github/CODEOWNERS                    @edgarzzin

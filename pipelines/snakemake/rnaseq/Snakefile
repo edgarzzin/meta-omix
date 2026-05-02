@@ -1,0 +1,133 @@
+# RNA-seq pipeline (BIO-PIPE-010)
+# STAR alignment + Salmon quantification + DESeq2 differential expression.
+#
+# Run locally:
+#   cd pipelines/snakemake/rnaseq
+#   snakemake --use-conda --cores 4 --configfile config.yaml
+#
+# The pipeline writes outputs to MinIO via the `aws` CLI when a bucket
+# alias is configured. Otherwise outputs land in the local `results/`
+# directory.
+
+from pathlib import Path
+import os
+
+configfile: "config.yaml"
+
+SAMPLES = list(config["samples"].keys())
+RESULTS = Path(config.get("output_dir", "results"))
+GENOME_INDEX = config["star_index"]
+TRANSCRIPTOME = config["transcriptome"]
+GTF = config["gtf"]
+
+
+rule all:
+    input:
+        RESULTS / "deseq2" / "results.tsv",
+        RESULTS / "qc" / "multiqc_report.html",
+
+
+rule fastqc:
+    input:
+        r1=lambda wc: config["samples"][wc.sample]["r1"],
+        r2=lambda wc: config["samples"][wc.sample]["r2"],
+    output:
+        RESULTS / "qc" / "{sample}_R1_fastqc.html",
+        RESULTS / "qc" / "{sample}_R2_fastqc.html",
+    conda:
+        "envs/qc.yaml"
+    threads: 2
+    shell:
+        "fastqc -o {RESULTS}/qc -t {threads} {input.r1} {input.r2}"
+
+
+rule trim:
+    input:
+        r1=lambda wc: config["samples"][wc.sample]["r1"],
+        r2=lambda wc: config["samples"][wc.sample]["r2"],
+    output:
+        r1=RESULTS / "trim" / "{sample}_R1.trimmed.fq.gz",
+        r2=RESULTS / "trim" / "{sample}_R2.trimmed.fq.gz",
+    conda:
+        "envs/trim.yaml"
+    threads: 4
+    shell:
+        "fastp -i {input.r1} -I {input.r2} -o {output.r1} -O {output.r2} "
+        "--thread {threads} --html {RESULTS}/qc/{wildcards.sample}.fastp.html"
+
+
+rule star_align:
+    input:
+        r1=rules.trim.output.r1,
+        r2=rules.trim.output.r2,
+    output:
+        bam=RESULTS / "align" / "{sample}.Aligned.sortedByCoord.out.bam",
+    params:
+        out_prefix=lambda wc: f"{RESULTS}/align/{wc.sample}.",
+    conda:
+        "envs/align.yaml"
+    threads: 8
+    shell:
+        "STAR --runThreadN {threads} --genomeDir {GENOME_INDEX} "
+        "--readFilesIn {input.r1} {input.r2} --readFilesCommand zcat "
+        "--outSAMtype BAM SortedByCoordinate --outFileNamePrefix {params.out_prefix} "
+        "--quantMode GeneCounts"
+
+
+rule salmon_quant:
+    input:
+        r1=rules.trim.output.r1,
+        r2=rules.trim.output.r2,
+    output:
+        quant=RESULTS / "quant" / "{sample}" / "quant.sf",
+    conda:
+        "envs/quant.yaml"
+    threads: 8
+    shell:
+        "salmon quant -i {TRANSCRIPTOME} -l A -1 {input.r1} -2 {input.r2} "
+        "-p {threads} --validateMappings -o {RESULTS}/quant/{wildcards.sample}"
+
+
+rule deseq2:
+    input:
+        quants=expand(rules.salmon_quant.output.quant, sample=SAMPLES),
+    output:
+        RESULTS / "deseq2" / "results.tsv",
+    params:
+        coldata=config["coldata"],
+        contrast=config["contrast"],
+    conda:
+        "envs/deseq2.yaml"
+    script:
+        "scripts/run_deseq2.py"
+
+
+rule multiqc:
+    input:
+        expand(rules.fastqc.output, sample=SAMPLES),
+        expand(rules.star_align.output.bam, sample=SAMPLES),
+    output:
+        RESULTS / "qc" / "multiqc_report.html",
+    conda:
+        "envs/qc.yaml"
+    shell:
+        "multiqc {RESULTS} -o {RESULTS}/qc -n multiqc_report.html --force"
+
+
+rule upload_to_minio:
+    input:
+        rules.deseq2.output,
+        rules.multiqc.output,
+    output:
+        RESULTS / ".uploaded.flag",
+    params:
+        bucket=config.get("minio_bucket", "metaomix"),
+        prefix=config.get("minio_prefix", "pipelines/rnaseq"),
+    shell:
+        "if command -v aws >/dev/null; then "
+        "  aws --endpoint-url {config[minio_endpoint]} s3 sync "
+        "    {RESULTS} s3://{params.bucket}/{params.prefix}/$(date +%Y%m%dT%H%M%S) "
+        "  && touch {output}; "
+        "else "
+        "  echo 'aws CLI not found; skipping upload' && touch {output}; "
+        "fi"

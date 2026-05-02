@@ -1,0 +1,52 @@
+name: New data source request
+description: Suggest a new public scientific data source for ingestion.
+title: "[data-source] "
+labels: ["data-ingestion", "triage"]
+body:
+  - type: input
+    id: source-name
+    attributes:
+      label: Source name
+      placeholder: "e.g., Human Cell Atlas Data Portal"
+    validations:
+      required: true
+
+  - type: input
+    id: api-url
+    attributes:
+      label: Public API endpoint
+      placeholder: "https://service.azul.data.humancellatlas.org/..."
+    validations:
+      required: true
+
+  - type: dropdown
+    id: data-types
+    attributes:
+      label: Primary data types
+      multiple: true
+      options:
+        - bulk RNA-seq
+        - single-cell RNA-seq
+        - ChIP-seq / ATAC-seq
+        - microbiome / metagenomics
+        - proteomics
+        - metabolomics
+        - imaging
+        - clinical metadata
+        - other (describe below)
+    validations:
+      required: true
+
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why this source matters
+      description: How many datasets, what unique value vs. existing sources.
+    validations:
+      required: true
+
+  - type: textarea
+    id: rate-limits
+    attributes:
+      label: Rate limits / authentication
+      description: Document rate limits, whether an API key is required, and licensing.

@@ -1,0 +1,91 @@
+name: 🐛 Bug report
+description: Something is broken or behaving unexpectedly.
+title: "[bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug. Before submitting, please:
+        - Search [existing issues](https://github.com/edgarzzin/meta-omix/issues?q=is%3Aissue) — the bug may already be tracked.
+        - Confirm you're on a supported version (see `SECURITY.md`).
+        - **Do not** report security vulnerabilities here — use the [private advisory](https://github.com/edgarzzin/meta-omix/security/advisories/new) instead.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description of the bug.
+      placeholder: When I run `metaomix-cli ingest geo --term ...`, the command exits with ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal, ordered steps. Paste exact commands.
+      placeholder: |
+        1. `git clone ... && cd meta-omix`
+        2. `docker compose up -d`
+        3. `docker compose exec api uv run metaomix-cli ingest geo --term "alzheimer"`
+        4. Observed: ...
+        5. Expected: ...
+      render: bash
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / output
+      description: Paste relevant logs. Strip secrets first.
+      render: shell
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Meta Omix version
+      description: From `git rev-parse --short HEAD` or the GHCR image tag.
+      placeholder: 0.2.0-beta
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Fedora 44 / macOS 14.5 / Windows 11 + WSL2
+    validations:
+      required: true
+
+  - type: input
+    id: docker-version
+    attributes:
+      label: Docker version
+      description: `docker --version`.
+      placeholder: 24.0.7
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser (if frontend bug)
+      placeholder: Firefox 123 / Chrome 124 / Safari 17.4
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I have not pasted any secret material (API keys, tokens, master passwords) into this report.
+          required: true
+        - label: I am not reporting a security vulnerability through this template.
+          required: true

@@ -1,0 +1,31 @@
+{
+  "best": {
+    "weights": {
+      "sample": 0.3,
+      "metadata": 0.25,
+      "underexploration": 0.2,
+      "disease": 0.15,
+      "data_type": 0.05,
+      "recency": 0.05
+    },
+    "regularized_loss": 313.70221024076744,
+    "rmse": 16.991239220279592,
+    "pearson_r": 0.9199404882749085,
+    "spearman_r": 0.9022035544486815,
+    "n_evaluated": 51,
+    "excluded_no_metadata": 0
+  },
+  "candidates_evaluated": 11628,
+  "step": 0.05,
+  "min_weight": 0.05,
+  "prior_lambda": 5000.0,
+  "prior_weights": {
+    "sample": 0.25,
+    "metadata": 0.25,
+    "underexploration": 0.2,
+    "disease": 0.15,
+    "data_type": 0.1,
+    "recency": 0.05
+  },
+  "methodology_adr": "docs/adr/0001-scoring-weights-v1.md"
+}

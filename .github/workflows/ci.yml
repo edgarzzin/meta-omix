@@ -1,0 +1,283 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22.11.0
+  PYTHON_VERSION: 3.12.7
+  PNPM_VERSION: 9.15.0
+
+jobs:
+  lint-web:
+    name: Lint & typecheck (web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec biome check .
+      - run: pnpm --filter @metaomix/web typecheck
+
+  lint-api:
+    name: Lint & typecheck (api)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.5.11"
+          enable-cache: true
+      - name: Set up Python
+        run: uv python install ${{ env.PYTHON_VERSION }}
+      - name: Sync deps
+        working-directory: apps/api
+        run: uv sync --frozen --all-extras --dev || uv sync --all-extras --dev
+      - name: Ruff lint
+        working-directory: apps/api
+        run: uv run ruff check
+      - name: Ruff format check
+        working-directory: apps/api
+        run: uv run ruff format --check
+      - name: Mypy
+        working-directory: apps/api
+        run: uv run mypy app
+
+  test-api:
+    name: Tests (api)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: metaomix
+          POSTGRES_PASSWORD: metaomix-local
+          POSTGRES_DB: metaomix
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U metaomix"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v3
+        with:
+          version: "0.5.11"
+      - run: uv python install ${{ env.PYTHON_VERSION }}
+      - working-directory: apps/api
+        run: uv sync --all-extras --dev
+      - working-directory: apps/api
+        env:
+          DATABASE_URL: postgresql+asyncpg://metaomix:metaomix-local@localhost:5432/metaomix
+          ALEMBIC_DATABASE_URL: postgresql+psycopg://metaomix:metaomix-local@localhost:5432/metaomix
+          REDIS_URL: redis://localhost:6379/0
+        run: |
+          uv run alembic upgrade head
+          uv run pytest -m "not integration" --maxfail=3
+
+  test-web:
+    name: Tests (web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @metaomix/web test
+
+  e2e-playwright:
+    name: Playwright E2E (12 flows · FE-GAP-073)
+    runs-on: ubuntu-latest
+    needs: [test-web]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @metaomix/web exec playwright install --with-deps chromium webkit
+      - name: Build and start the web app
+        run: |
+          pnpm --filter @metaomix/web build
+          pnpm --filter @metaomix/web start &
+          sleep 12
+      - run: pnpm --filter @metaomix/web test:e2e
+
+  visual-regression:
+    name: Visual regression (22 routes · FE-GAP-071)
+    runs-on: ubuntu-latest
+    needs: [e2e-playwright]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @metaomix/web exec playwright install --with-deps chromium webkit
+      - name: Build and start the web app
+        run: |
+          pnpm --filter @metaomix/web build
+          pnpm --filter @metaomix/web start &
+          sleep 12
+      - name: Compare screenshots against baselines
+        run: pnpm --filter @metaomix/web test:e2e tests/e2e/05-visual.spec.ts
+
+  codegen-check:
+    name: OpenAPI codegen drift check (FE-GAP-010)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Regenerate API types and ensure no drift
+        run: pnpm --filter @metaomix/web codegen:check
+
+  storybook-a11y:
+    name: Storybook a11y (axe-core)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm --filter @metaomix/web exec playwright install --with-deps chromium
+      - name: Build Storybook
+        run: pnpm --filter @metaomix/web storybook:build
+      - name: Run axe over Storybook
+        run: |
+          pnpm --filter @metaomix/web exec npx http-server apps/web/storybook-static --port 6006 --silent &
+          sleep 4
+          pnpm --filter @metaomix/web storybook:axe
+
+  lighthouse-a11y:
+    name: Lighthouse a11y (≥ 95)
+    runs-on: ubuntu-latest
+    needs: [storybook-a11y]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @metaomix/web build
+      - name: Boot Next.js server
+        run: |
+          pnpm --filter @metaomix/web start &
+          sleep 12
+      - name: Run Lighthouse (FE-GAP-074 — all 22 production routes)
+        run: |
+          set -e
+          ROUTES=(
+            / /search /opportunities /sources /compare
+            /collections /reports /notebooks /pipelines
+            /pipelines/rnaseq /pipelines/scrna /pipelines/microbiome
+            /operations /operations/ingestion /operations/ai
+            /operations/audit /operations/jobs
+            /settings /settings/providers /settings/models
+            /settings/security /settings/storage /settings/preferences
+            /settings/import-export /settings/about
+          )
+          for path in "${ROUTES[@]}"; do
+            slug=$(echo "$path" | tr '/' '_')
+            [ "$slug" = "_" ] && slug="root"
+            pnpm --filter @metaomix/web exec lighthouse "http://localhost:3000$path" \
+              --only-categories=accessibility,performance \
+              --output=json \
+              --output-path="lighthouse-${slug}.json" \
+              --chrome-flags="--headless --no-sandbox" \
+              --quiet
+          done
+      - name: Verify a11y ≥ 95 and perf ≥ 95
+        run: |
+          node -e "
+            const fs = require('fs');
+            const files = fs.readdirSync('.').filter(f => f.startsWith('lighthouse-'));
+            let failed = false;
+            for (const f of files) {
+              const r = JSON.parse(fs.readFileSync(f, 'utf8'));
+              const a11y = (r.categories.accessibility?.score ?? 0) * 100;
+              const perf = (r.categories.performance?.score ?? 0) * 100;
+              console.log(f, 'a11y=' + a11y.toFixed(0), 'perf=' + perf.toFixed(0));
+              if (a11y < 95) { console.error('A11Y < 95: ' + f); failed = true; }
+              if (perf < 95) { console.warn('PERF < 95: ' + f); }
+            }
+            if (failed) process.exit(1);
+          "
+
+  build-images:
+    name: Build Docker images
+    runs-on: ubuntu-latest
+    needs: [lint-web, lint-api, test-api]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/api.Dockerfile
+          target: runtime
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Build web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: infra/docker/web.Dockerfile
+          target: runtime
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

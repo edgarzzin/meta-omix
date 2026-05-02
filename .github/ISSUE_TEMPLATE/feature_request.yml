@@ -1,0 +1,63 @@
+name: ✨ Feature request
+description: Propose a new feature or improvement.
+title: "[feature]: "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before opening a feature request, please confirm the proposal stays inside the project scope (`metaomix-project.md` §22). Out-of-scope ideas — drug repurposing, protein design, wet-lab orchestration, clinical decision support — are closed without discussion. See `SECURITY.md`.
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: What problem does this solve? Who has the problem? Why does Meta Omix care?
+      placeholder: As a researcher studying X, I cannot currently do Y because ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current behaviour
+      description: What does Meta Omix do today (or not do) that this proposal addresses?
+    validations:
+      required: true
+
+  - type: textarea
+    id: desired
+    attributes:
+      label: Desired behaviour
+      description: What should the experience look like once this lands? Be specific — UI, API, CLI.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds, neighbouring tools, or rejected designs.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope check
+      description: Confirm the proposal fits the project scope (`metaomix-project.md` §22).
+      options:
+        - "In scope: discovery, ranking, computational analysis suggestion"
+        - "Edge case (please explain in motivation)"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirmation
+    attributes:
+      label: Confirmation
+      options:
+        - label: I have read `metaomix-project.md` §22 and this proposal is in scope.
+          required: true
+        - label: I am willing to discuss this in a PR / ADR if the maintainer requests one.
+          required: false

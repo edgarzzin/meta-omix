@@ -1,0 +1,30 @@
+name: 🔒 Security report (REDIRECT — do not file here)
+description: This template intentionally redirects you to the private channel.
+title: "DO NOT FILE PUBLIC SECURITY ISSUES"
+labels: ["needs-redirect"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ## Stop.
+
+        **Do not file a public issue for a security vulnerability.** Public issues are indexed by search engines and bots within seconds of creation. That gives attackers a head-start before a patch is available.
+
+        Use one of the private channels:
+
+        1. **Preferred** — [Open a private security advisory](https://github.com/edgarzzin/meta-omix/security/advisories/new). Encrypted in transit, routed to the maintainer.
+        2. **Alternative** — email the address listed on the GitHub profile of [@edgarzzin](https://github.com/edgarzzin) with subject prefix `[SECURITY]`.
+
+        See [`SECURITY.md`](https://github.com/edgarzzin/meta-omix/blob/main/SECURITY.md) for the disclosure timeline and scope.
+
+        ---
+
+        If you opened this form by mistake, please close it and use the private channel above.
+
+  - type: checkboxes
+    id: acknowledgement
+    attributes:
+      label: I acknowledge
+      options:
+        - label: I will close this issue and report through the private advisory or email instead.
+          required: true

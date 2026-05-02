@@ -1,0 +1,339 @@
+name: metaomix
+
+x-restart-policy: &restart-policy
+  restart: unless-stopped
+
+x-loopback: &loopback
+  ports: !reset []
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    <<: *restart-policy
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-metaomix}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-metaomix-local}
+      POSTGRES_DB: ${POSTGRES_DB:-metaomix}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    expose:
+      - "5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-metaomix} -d ${POSTGRES_DB:-metaomix}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [metaomix]
+
+  redis:
+    image: redis:7-alpine
+    <<: *restart-policy
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "allkeys-lru"]
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [metaomix]
+
+  minio:
+    image: minio/minio:RELEASE.2024-12-18T13-15-44Z
+    <<: *restart-policy
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-metaomix}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-metaomix-local}
+    expose:
+      - "9000"
+    ports:
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9101}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [metaomix]
+
+  minio-init:
+    image: minio/mc:RELEASE.2024-11-21T17-21-54Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mc alias set local http://minio:9000 ${MINIO_ACCESS_KEY:-metaomix} ${MINIO_SECRET_KEY:-metaomix-local}
+        mc mb --ignore-existing local/${MINIO_BUCKET:-metaomix}
+        mc anonymous set download local/${MINIO_BUCKET:-metaomix}
+    networks: [metaomix]
+
+  ollama:
+    image: ollama/ollama:0.5.4
+    <<: *restart-policy
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks: [metaomix]
+
+  # ---------------------------------------------------------------------------
+  # api-migrate — one-shot init container that brings the database to the
+  # latest Alembic head before the API and worker start. Idempotent on every
+  # `docker compose up`. Replaces the manual `docker compose exec api uv run
+  # alembic upgrade head` step that used to be in the README.
+  # ---------------------------------------------------------------------------
+  api-migrate:
+    image: metaomix/api:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: runtime
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://metaomix:metaomix-local@postgres:5432/metaomix}
+      ALEMBIC_DATABASE_URL: ${ALEMBIC_DATABASE_URL:-postgresql+psycopg://metaomix:metaomix-local@postgres:5432/metaomix}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    command:
+      - python
+      - -c
+      - |
+        import sys, alembic.config
+        alembic.config.main(argv=["upgrade", "head"])
+        sys.exit(0)
+    restart: "no"
+    networks: [metaomix]
+
+  # ---------------------------------------------------------------------------
+  # ollama-init — one-shot init container that pulls the default chat model
+  # and the default embedding model so a fresh `docker compose up` lands in
+  # a state where /api/v1/datasets/{id}/explain works without a manual
+  # `ollama pull` step. Skipped when OLLAMA_AUTO_PULL=false.
+  # ---------------------------------------------------------------------------
+  ollama-init:
+    image: ollama/ollama:0.5.4
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+      OLLAMA_AUTO_PULL: ${OLLAMA_AUTO_PULL:-true}
+      OLLAMA_DEFAULT_MODEL: ${OLLAMA_DEFAULT_MODEL:-qwen2.5:7b}
+      OLLAMA_DEFAULT_EMBED_MODEL: ${OLLAMA_DEFAULT_EMBED_MODEL:-nomic-embed-text}
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        if [ "$$OLLAMA_AUTO_PULL" != "true" ]; then
+          echo "ollama-init: OLLAMA_AUTO_PULL=$$OLLAMA_AUTO_PULL — skipping bootstrap."
+          exit 0
+        fi
+        echo "ollama-init: ensuring $$OLLAMA_DEFAULT_MODEL is available…"
+        ollama pull "$$OLLAMA_DEFAULT_MODEL" || echo "ollama-init: pull failed for $$OLLAMA_DEFAULT_MODEL (non-fatal)"
+        echo "ollama-init: ensuring $$OLLAMA_DEFAULT_EMBED_MODEL is available…"
+        ollama pull "$$OLLAMA_DEFAULT_EMBED_MODEL" || echo "ollama-init: pull failed for $$OLLAMA_DEFAULT_EMBED_MODEL (non-fatal)"
+        echo "ollama-init: done."
+    restart: "no"
+    networks: [metaomix]
+
+  api:
+    image: metaomix/api:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: runtime
+    <<: *restart-policy
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      api-migrate:
+        condition: service_completed_successfully
+      minio-init:
+        condition: service_completed_successfully
+    environment:
+      ENV: ${ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production-32chars-min!}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://metaomix:metaomix-local@postgres:5432/metaomix}
+      ALEMBIC_DATABASE_URL: ${ALEMBIC_DATABASE_URL:-postgresql+psycopg://metaomix:metaomix-local@postgres:5432/metaomix}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-metaomix}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-metaomix-local}
+      MINIO_BUCKET: ${MINIO_BUCKET:-metaomix}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OLLAMA_DEFAULT_MODEL: ${OLLAMA_DEFAULT_MODEL:-qwen2.5:7b}
+      EMBEDDINGS_BACKEND: ${EMBEDDINGS_BACKEND:-local}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-pritamdeka/S-PubMedBert-MS-MARCO}
+      EMBEDDINGS_DEVICE: ${EMBEDDINGS_DEVICE:-cpu}
+      HF_HOME: /data/hf-cache
+      TRANSFORMERS_CACHE: /data/hf-cache
+      SENTENCE_TRANSFORMERS_HOME: /data/hf-cache
+      XDG_CONFIG_HOME: /data/config
+      API_CORS_ORIGINS: ${API_CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-120}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - hf_cache:/data/hf-cache
+      - api_config:/data/config
+
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [metaomix]
+
+  worker:
+    image: metaomix/api:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: runtime
+    <<: *restart-policy
+    depends_on:
+      api:
+        condition: service_healthy
+      api-migrate:
+        condition: service_completed_successfully
+    environment:
+      ENV: ${ENV:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://metaomix:metaomix-local@postgres:5432/metaomix}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+      MINIO_ENDPOINT: ${MINIO_ENDPOINT:-minio:9000}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-metaomix}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-metaomix-local}
+      MINIO_BUCKET: ${MINIO_BUCKET:-metaomix}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      EMBEDDINGS_BACKEND: ${EMBEDDINGS_BACKEND:-local}
+      EMBEDDINGS_MODEL: ${EMBEDDINGS_MODEL:-pritamdeka/S-PubMedBert-MS-MARCO}
+      EMBEDDINGS_DEVICE: ${EMBEDDINGS_DEVICE:-cpu}
+      HF_HOME: /data/hf-cache
+      TRANSFORMERS_CACHE: /data/hf-cache
+      SENTENCE_TRANSFORMERS_HOME: /data/hf-cache
+      XDG_CONFIG_HOME: /data/config
+    volumes:
+      - hf_cache:/data/hf-cache
+      - api_config:/data/config
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app
+      - worker
+      - --loglevel=info
+      - --concurrency=2
+      - --queues=ingestion,ai-cpu,ai-cloud,reports,maintenance,default
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'celery -A app.workers.celery_app inspect ping -d celery@$$HOSTNAME 2>/dev/null | grep -q pong || exit 1'
+      interval: 30s
+      timeout: 15s
+      retries: 5
+      start_period: 60s
+    networks: [metaomix]
+
+  beat:
+    image: metaomix/api:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infra/docker/api.Dockerfile
+      target: runtime
+    <<: *restart-policy
+    depends_on:
+      worker:
+        condition: service_started
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+asyncpg://metaomix:metaomix-local@postgres:5432/metaomix}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379/0}
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      CELERY_RESULT_BACKEND: ${CELERY_RESULT_BACKEND:-redis://redis:6379/2}
+    command:
+      - celery
+      - -A
+      - app.workers.celery_app
+      - beat
+      - --loglevel=info
+      - --scheduler=redbeat.RedBeatScheduler
+    healthcheck:
+      disable: true
+    networks: [metaomix]
+
+  flower:
+    image: mher/flower:2.0
+    <<: *restart-policy
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      CELERY_BROKER_URL: ${CELERY_BROKER_URL:-redis://redis:6379/1}
+      FLOWER_PORT: 5555
+      FLOWER_UNAUTHENTICATED_API: "true"
+    ports:
+      - "127.0.0.1:${FLOWER_PORT:-5556}:5555"
+    networks: [metaomix]
+
+  web:
+    image: metaomix/web:dev
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: infra/docker/web.Dockerfile
+      target: runtime
+    <<: *restart-policy
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      INTERNAL_API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    networks: [metaomix]
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  ollama_data:
+  hf_cache:
+  api_config:
+
+networks:
+  metaomix:
+    name: metaomix
+    driver: bridge

@@ -1,0 +1,114 @@
+# Repository-wide docker context exclusions. Per-app overrides live next to
+# their respective Dockerfiles (apps/api/.dockerignore, apps/web/.dockerignore).
+
+# Build outputs
+**/node_modules
+**/.next
+**/.turbo
+**/.cache
+**/dist
+**/build
+**/out
+**/coverage
+**/.swc
+
+# Python
+**/.venv
+**/venv
+**/__pycache__
+**/*.py[cod]
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.uv-cache
+**/.hypothesis
+**/htmlcov
+**/.coverage
+**/.coverage.*
+
+# Tooling / IDE
+.git
+.gitignore
+.gitattributes
+.github
+.vscode
+.idea
+.cursor
+.fleet
+.zed
+.aider*
+.claude
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Secrets / local env
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.p12
+*.pfx
+.aws/
+.gcp/
+
+# Logs / scratch
+*.log
+**/logs
+*.bak
+*.orig
+*.swp
+
+# Test artefacts
+**/test-results
+**/playwright-report
+**/playwright/.cache
+**/playwright/.auth
+**/storybook-static
+**/lighthouse-*.json
+**/.lighthouseci
+
+# Local volumes mounted by docker compose
+data/minio
+data/postgres
+data/redis
+data/ollama
+data/grafana
+data/loki
+data/prometheus
+storage
+volumes
+.metaomix-data
+
+# Large binaries that never belong in an image
+*.gguf
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.h5
+*.npz
+
+# Markdown that doesn't change runtime
+CHANGELOG.md
+BACKLOG.md
+metaomix-project.md
+STACK.md
+FRONTEND.md
+GOVERNANCE.md
+MAINTAINERS.md
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+SECURITY.md
+THIRD-PARTY-NOTICES.md
+docs
+
+# Session / agent artefacts
+.session-notes
+.cursor-notes
+.windsurf-notes
+*.session.md

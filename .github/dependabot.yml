@@ -1,0 +1,123 @@
+version: 2
+updates:
+  # ---------------------------------------------------------------------------
+  # Python — backend
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "pip"
+    directory: "/apps/api"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "backend"]
+    commit-message:
+      prefix: "chore(deps-py)"
+      include: "scope"
+    groups:
+      fastapi:
+        patterns: ["fastapi", "uvicorn", "starlette", "pydantic*"]
+      sqlalchemy:
+        patterns: ["sqlalchemy", "alembic", "asyncpg", "psycopg*"]
+      celery:
+        patterns: ["celery", "redis", "redbeat", "flower"]
+      ai:
+        patterns:
+          ["sentence-transformers", "transformers", "torch", "instructor", "anthropic", "openai"]
+
+  # ---------------------------------------------------------------------------
+  # Node — frontend (web)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/apps/web"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "frontend"]
+    commit-message:
+      prefix: "chore(deps-web)"
+      include: "scope"
+    groups:
+      next:
+        patterns: ["next", "@next/*", "react", "react-dom", "@types/react*"]
+      tanstack:
+        patterns: ["@tanstack/*"]
+      radix:
+        patterns: ["@radix-ui/*"]
+      tailwind:
+        patterns: ["tailwindcss", "tailwind-*", "@tailwindcss/*"]
+      dev-tools:
+        patterns:
+          ["@biomejs/*", "typescript", "turbo", "lefthook", "vitest", "playwright", "storybook", "@storybook/*"]
+    ignore:
+      # Tailwind v4 upgrade is a curated migration; pin majors.
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@tailwindcss/postcss"
+        update-types: ["version-update:semver-major"]
+
+  # ---------------------------------------------------------------------------
+  # Node — docs (Docusaurus)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/apps/docs"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "docs"]
+    commit-message:
+      prefix: "chore(deps-docs)"
+      include: "scope"
+
+  # ---------------------------------------------------------------------------
+  # Node — root (workspaces)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "tooling"]
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+
+  # ---------------------------------------------------------------------------
+  # Docker base images
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "docker"
+    directory: "/infra/docker"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "docker"]
+    commit-message:
+      prefix: "chore(docker)"
+
+  # ---------------------------------------------------------------------------
+  # GitHub Actions
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    reviewers: ["edgarzzin"]
+    assignees: ["edgarzzin"]
+    labels: ["dependencies", "ci"]
+    commit-message:
+      prefix: "chore(ci)"
