@@ -110,7 +110,7 @@
     "axe-core": "^4.10.2",
     "axe-playwright": "^2.0.3",
     "happy-dom": "^15.11.7",
-    "lighthouse": "^12.3.0",
+    "lighthouse": "^13.2.0",
     "openapi-typescript": "^7.6.1",
     "plotly.js-dist-min": "^2.35.2",
     "postcss": "^8.4.49",
