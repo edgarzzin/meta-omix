@@ -109,7 +109,7 @@
     "autoprefixer": "^10.4.20",
     "axe-core": "^4.10.2",
     "axe-playwright": "^2.0.3",
-    "happy-dom": "^15.11.7",
+    "happy-dom": "^20.9.0",
     "lighthouse": "^12.3.0",
     "openapi-typescript": "^7.6.1",
     "plotly.js-dist-min": "^2.35.2",
